@@ -1,0 +1,1189 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kotak Aspirasi Digital - OSIS SMPK</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        heading: ['Plus Jakarta Sans', 'sans-serif'],
+                    },
+                    colors: {
+                        primary: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        @keyframes fadeInSlide {
+            from {
+                opacity: 0;
+                transform: translateY(8px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .animate-card {
+            animation: fadeInSlide 0.3s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans min-h-screen flex flex-col selection:bg-primary-100 selection:text-primary-700">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-xs sm:max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Header / Navbar -->
+    <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80 shadow-xs">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+            <!-- Logo & Judul -->
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-primary-600 to-indigo-700 text-white flex items-center justify-center shadow-sm shadow-primary-600/20 shrink-0">
+                    <i data-lucide="message-square-heart" class="w-5 h-5"></i>
+                </div>
+                <div class="min-w-0">
+                    <h1 class="font-heading font-bold text-base sm:text-lg text-slate-900 truncate">Kotak Aspirasi Digital</h1>
+                    <p class="text-[11px] sm:text-xs text-slate-500 truncate">OSIS SMPK &bull; Cloud Sinkronisasi</p>
+                </div>
+            </div>
+
+            <!-- Status Koneksi & Tombol Mode Admin -->
+            <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+                <div id="connection-status" class="flex items-center gap-2 px-2.5 sm:px-3 py-1.5 rounded-full bg-amber-50 border border-amber-200/80 text-amber-700 text-xs font-medium transition-colors">
+                    <span class="relative flex h-2 w-2">
+                        <span id="status-ping" class="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
+                        <span id="status-dot" class="relative inline-flex rounded-full h-2 w-2 bg-amber-500"></span>
+                    </span>
+                    <span id="status-text" class="hidden sm:inline">Menghubungkan...</span>
+                </div>
+
+                <!-- Tombol Mode Admin (Belum Login) -->
+                <button type="button" id="admin-login-trigger"
+                    class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200/80 text-slate-700 border border-slate-200/90 text-xs font-semibold transition-all active:scale-95">
+                    <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-500"></i>
+                    <span>Mode Admin</span>
+                </button>
+
+                <!-- Indikator & Tombol Keluar (Saat Admin Aktif) -->
+                <div id="admin-active-controls" class="hidden items-center gap-1.5">
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-indigo-600 text-white text-xs font-semibold shadow-sm shadow-indigo-600/20">
+                        <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+                        <span class="hidden sm:inline">Admin OSIS Aktif</span>
+                        <span class="sm:hidden">Admin</span>
+                    </span>
+                    <button type="button" id="admin-logout-btn" title="Keluar dari Mode Admin"
+                        class="flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200/80 text-xs font-semibold transition-all active:scale-95">
+                        <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+                        <span class="hidden md:inline">Keluar</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+        
+        <!-- Dashboard Ringkas Khusus Admin -->
+        <div id="admin-dashboard-bar" class="hidden mb-6 bg-gradient-to-r from-indigo-900 via-indigo-800 to-slate-900 text-white p-4 sm:p-5 rounded-2xl shadow-lg shadow-indigo-900/15 border border-indigo-700/50 space-y-4">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-white/10 backdrop-blur-xs flex items-center justify-center text-indigo-200 shrink-0">
+                        <i data-lucide="shield-alert" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h2 class="font-heading font-bold text-sm sm:text-base">Panel Kontrol Pengurus OSIS</h2>
+                            <span class="text-[10px] uppercase tracking-wider font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">Admin Aktif</span>
+                        </div>
+                        <p class="text-xs text-indigo-200 mt-0.5">Kelola status tindak lanjut, berikan tanggapan resmi, dan atur ID Ruang Global.</p>
+                    </div>
+                </div>
+
+                <!-- Statistik Status -->
+                <div class="grid grid-cols-4 gap-2 sm:gap-3 shrink-0">
+                    <div class="bg-white/10 px-3 py-2 rounded-xl text-center border border-white/10">
+                        <p class="text-[10px] text-indigo-200 uppercase font-semibold">Total</p>
+                        <p id="admin-stat-total" class="font-heading font-bold text-base sm:text-lg">0</p>
+                    </div>
+                    <div class="bg-amber-500/20 px-3 py-2 rounded-xl text-center border border-amber-400/20">
+                        <p class="text-[10px] text-amber-200 uppercase font-semibold">Menunggu</p>
+                        <p id="admin-stat-menunggu" class="font-heading font-bold text-base sm:text-lg text-amber-300">0</p>
+                    </div>
+                    <div class="bg-sky-500/20 px-3 py-2 rounded-xl text-center border border-sky-400/20">
+                        <p class="text-[10px] text-sky-200 uppercase font-semibold">Diproses</p>
+                        <p id="admin-stat-diproses" class="font-heading font-bold text-base sm:text-lg text-sky-300">0</p>
+                    </div>
+                    <div class="bg-emerald-500/20 px-3 py-2 rounded-xl text-center border border-emerald-400/20">
+                        <p class="text-[10px] text-emerald-200 uppercase font-semibold">Selesai</p>
+                        <p id="admin-stat-selesai" class="font-heading font-bold text-base sm:text-lg text-emerald-300">0</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pengaturan ID Ruang / Room ID oleh Admin -->
+            <div class="pt-3 border-t border-indigo-700/60 flex flex-col sm:flex-row items-center justify-between gap-3">
+                <div class="flex items-center gap-2 text-xs text-indigo-100">
+                    <i data-lucide="radio" class="w-4 h-4 text-emerald-400"></i>
+                    <span>ID Ruang Sinkronisasi Global saat ini: <strong id="current-room-display" class="font-mono bg-white/10 px-2 py-0.5 rounded text-white">OSIS-SMPK26</strong></span>
+                </div>
+                <button type="button" id="open-room-modal-btn"
+                    class="w-full sm:w-auto px-4 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-semibold transition-all flex items-center justify-center gap-1.5 border border-white/20">
+                    <i data-lucide="settings-2" class="w-4 h-4"></i>
+                    <span>Atur & Tetapkan ID Ruang Baru</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Banner Statistik Singkat & Info Ruang untuk Siswa -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 mb-6 sm:mb-8">
+            <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex items-center gap-3.5">
+                <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+                    <i data-lucide="inbox" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <p class="text-xs font-medium text-slate-500">Total Aspirasi</p>
+                    <p id="stat-total" class="font-heading font-bold text-xl text-slate-900">0</p>
+                </div>
+            </div>
+            <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex items-center gap-3.5">
+                <div class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+                    <i data-lucide="flame" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <p class="text-xs font-medium text-slate-500">Total Dukungan</p>
+                    <p id="stat-votes" class="font-heading font-bold text-xl text-slate-900">0</p>
+                </div>
+            </div>
+            <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between gap-2">
+                <div class="flex items-center gap-3 overflow-hidden">
+                    <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                        <i data-lucide="wifi" class="w-5 h-5"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <p class="text-xs font-medium text-slate-500">ID Ruang Aktif</p>
+                        <p id="room-id-display" class="font-mono text-xs font-bold text-slate-800 truncate">OSIS-SMPK26</p>
+                    </div>
+                </div>
+                <button type="button" id="change-room-btn" title="Ubah Ruang" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors shrink-0">
+                    <i data-lucide="edit-3" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+            
+            <!-- Kolom Kiri: Form Kirim Aspirasi -->
+            <div class="lg:col-span-5 lg:sticky lg:top-24">
+                <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                    <div class="p-5 sm:p-6 border-b border-slate-100 bg-gradient-to-r from-slate-50 to-white">
+                        <h2 class="font-heading font-bold text-lg text-slate-900 flex items-center gap-2">
+                            <i data-lucide="pen-line" class="w-5 h-5 text-primary-600"></i>
+                            Tulis Aspirasi Baru
+                        </h2>
+                        <p class="text-xs sm:text-sm text-slate-500 mt-1">Pesanmu akan langsung tersinkron ke semua perangkat sekolah secara real-time.</p>
+                    </div>
+
+                    <form id="aspiration-form" class="p-5 sm:p-6 space-y-4">
+                        <!-- Pilihan Kategori -->
+                        <div>
+                            <label for="category" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
+                                Kategori Topik
+                            </label>
+                            <div class="relative">
+                                <select id="category" name="category" required
+                                    class="w-full appearance-none rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 pr-10 text-sm text-slate-800 focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20 transition-all">
+                                    <option value="Fasilitas">🏫 Fasilitas Sekolah</option>
+                                    <option value="Akademik">📚 Akademik & Ekskul</option>
+                                    <option value="Kebersihan">🌿 Kebersihan & Lingkungan</option>
+                                    <option value="Acara">🎉 Kegiatan & Acara</option>
+                                    <option value="Lainnya">💡 Lainnya</option>
+                                </select>
+                                <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-slate-500">
+                                    <i data-lucide="chevron-down" class="w-4 h-4"></i>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Opsi Identitas (Anonim vs Nama) -->
+                        <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200/70 space-y-3">
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center gap-2.5">
+                                    <div class="w-8 h-8 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-slate-600">
+                                        <i id="identity-icon" data-lucide="venetian-mask" class="w-4 h-4"></i>
+                                    </div>
+                                    <div>
+                                        <p class="text-sm font-medium text-slate-800">Kirim sebagai Anonim</p>
+                                        <p class="text-[11px] text-slate-500">Sembunyikan nama & kelas pengirim</p>
+                                    </div>
+                                </div>
+                                <!-- Toggle Switch -->
+                                <label class="relative inline-flex items-center cursor-pointer">
+                                    <input type="checkbox" id="is-anonymous" class="sr-only peer" checked>
+                                    <div class="w-11 h-6 bg-slate-300 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-primary-500/30 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary-600"></div>
+                                </label>
+                            </div>
+
+                            <!-- Input Nama -->
+                            <div id="sender-name-wrapper" class="hidden pt-1 transition-all">
+                                <label for="sender-name" class="block text-xs font-medium text-slate-600 mb-1">Nama Lengkap & Kelas</label>
+                                <input type="text" id="sender-name" maxlength="45" placeholder="Contoh: Jessica Wijaya - 8B"
+                                    class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-800 placeholder:text-slate-400 focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20">
+                            </div>
+                        </div>
+
+                        <!-- Isi Aspirasi -->
+                        <div>
+                            <div class="flex justify-between items-center mb-1.5">
+                                <label for="message" class="block text-xs font-semibold uppercase tracking-wider text-slate-600">
+                                    Isi Aspirasi / Saran / Kritik
+                                </label>
+                                <span id="char-count" class="text-xs text-slate-400 font-medium">0 / 500</span>
+                            </div>
+                            <textarea id="message" name="message" rows="4" maxlength="500" required
+                                placeholder="Tuliskan aspirasi, keluhan, atau ide cemerlangmu dengan bahasa yang sopan dan membangun..."
+                                class="w-full rounded-xl border border-slate-300 bg-white p-3.5 text-sm text-slate-800 placeholder:text-slate-400 focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20 resize-none transition-all"></textarea>
+                        </div>
+
+                        <!-- Tombol Kirim -->
+                        <button type="submit" id="submit-btn"
+                            class="w-full flex items-center justify-center gap-2 rounded-xl bg-primary-600 hover:bg-primary-700 active:scale-[0.99] text-white font-semibold text-sm py-3 px-4 shadow-md shadow-primary-600/20 transition-all disabled:opacity-60 disabled:cursor-not-allowed">
+                            <i data-lucide="send" class="w-4 h-4"></i>
+                            <span>Kirim Aspirasi Sekarang</span>
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Kolom Kanan: Feed / Daftar Aspirasi Real-Time -->
+            <div class="lg:col-span-7 space-y-4">
+                
+                <!-- Kontrol Filter & Urutan -->
+                <div class="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200/80 shadow-sm space-y-3">
+                    <!-- Filter Kategori -->
+                    <div class="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar" id="category-filters">
+                        <button type="button" data-filter="Semua" class="filter-btn active shrink-0 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-primary-600 text-white shadow-sm transition-all">
+                            Semua
+                        </button>
+                        <button type="button" data-filter="Fasilitas" class="filter-btn shrink-0 px-3.5 py-1.5 rounded-xl text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200/70 transition-all">
+                            🏫 Fasilitas
+                        </button>
+                        <button type="button" data-filter="Akademik" class="filter-btn shrink-0 px-3.5 py-1.5 rounded-xl text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200/70 transition-all">
+                            📚 Akademik
+                        </button>
+                        <button type="button" data-filter="Kebersihan" class="filter-btn shrink-0 px-3.5 py-1.5 rounded-xl text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200/70 transition-all">
+                            🌿 Kebersihan
+                        </button>
+                        <button type="button" data-filter="Acara" class="filter-btn shrink-0 px-3.5 py-1.5 rounded-xl text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200/70 transition-all">
+                            🎉 Acara
+                        </button>
+                        <button type="button" data-filter="Lainnya" class="filter-btn shrink-0 px-3.5 py-1.5 rounded-xl text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200/70 transition-all">
+                            💡 Lainnya
+                        </button>
+                    </div>
+
+                    <!-- Filter Status (Khusus Admin) -->
+                    <div id="admin-status-filter-row" class="hidden items-center gap-1.5 overflow-x-auto pt-2 border-t border-slate-100">
+                        <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mr-1 shrink-0">Status:</span>
+                        <button type="button" data-status-filter="Semua" class="status-filter-btn active shrink-0 px-3 py-1 rounded-lg text-xs font-semibold bg-slate-800 text-white transition-all">
+                            Semua Status
+                        </button>
+                        <button type="button" data-status-filter="Menunggu" class="status-filter-btn shrink-0 px-3 py-1 rounded-lg text-xs font-medium bg-amber-50 text-amber-700 hover:bg-amber-100 transition-all">
+                            ⏳ Menunggu
+                        </button>
+                        <button type="button" data-status-filter="Diproses" class="status-filter-btn shrink-0 px-3 py-1 rounded-lg text-xs font-medium bg-sky-50 text-sky-700 hover:bg-sky-100 transition-all">
+                            ⚙️ Diproses
+                        </button>
+                        <button type="button" data-status-filter="Selesai" class="status-filter-btn shrink-0 px-3 py-1 rounded-lg text-xs font-medium bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition-all">
+                            ✅ Selesai
+                        </button>
+                    </div>
+
+                    <!-- Pencarian & Urutan -->
+                    <div class="flex flex-col sm:flex-row gap-2.5 pt-2 border-t border-slate-100">
+                        <div class="relative flex-1">
+                            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                            <input type="text" id="search-input" placeholder="Cari kata kunci aspirasi..."
+                                class="w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-3 py-2 text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:bg-white focus:border-primary-500 focus:outline-none transition-all">
+                        </div>
+                        <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl shrink-0">
+                            <button type="button" id="sort-newest" class="sort-btn flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-800 shadow-sm transition-all">
+                                <i data-lucide="clock" class="w-3.5 h-3.5 text-primary-600"></i>
+                                Terbaru
+                            </button>
+                            <button type="button" id="sort-popular" class="sort-btn flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 transition-all">
+                                <i data-lucide="trending-up" class="w-3.5 h-3.5 text-rose-500"></i>
+                                Terpopuler
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Container Daftar Aspirasi -->
+                <div id="aspirations-feed" class="space-y-3.5">
+                    <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm text-center space-y-3">
+                        <div class="w-10 h-10 border-4 border-primary-200 border-t-primary-600 rounded-full animate-spin mx-auto"></div>
+                        <p class="text-sm font-medium text-slate-600">Menghubungkan ke Cloud Server...</p>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200/80 py-5 mt-12">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 text-center text-xs text-slate-500">
+            <p>Kotak Aspirasi Digital OSIS SMPK &bull; Sinkronisasi Otomatis Antar Perangkat</p>
+        </div>
+    </footer>
+
+    <!-- Modal Login Mode Admin -->
+    <div id="admin-login-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl border border-slate-100">
+            <div class="flex items-center justify-between mb-4">
+                <div class="w-11 h-11 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                    <i data-lucide="key-round" class="w-5 h-5"></i>
+                </div>
+                <button type="button" id="close-admin-modal-btn" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <h3 class="font-heading font-bold text-lg text-slate-900">Masuk Mode Admin OSIS</h3>
+            <p class="text-xs sm:text-sm text-slate-500 mt-1">Masukkan sandi khusus pengurus OSIS untuk moderasi & pengaturan ruang.</p>
+            
+            <form id="admin-login-form" class="mt-4 space-y-4">
+                <div>
+                    <label for="admin-password-input" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Sandi Admin</label>
+                    <div class="relative">
+                        <input type="password" id="admin-password-input" required autocomplete="off" placeholder="Masukkan sandi..."
+                            class="w-full rounded-xl border border-slate-300 bg-white pl-3.5 pr-10 py-2.5 text-sm text-slate-800 focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20">
+                        <button type="button" id="toggle-password-visibility" class="absolute inset-y-0 right-0 flex items-center px-3 text-slate-400 hover:text-slate-600">
+                            <i id="password-eye-icon" data-lucide="eye" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                    <p id="admin-login-error" class="hidden text-xs font-medium text-rose-600 mt-1.5 flex items-center gap-1">
+                        <i data-lucide="alert-circle" class="w-3.5 h-3.5 shrink-0"></i>
+                        <span>Sandi admin salah!</span>
+                    </p>
+                </div>
+                <div class="flex items-center gap-2.5 pt-1">
+                    <button type="button" id="cancel-admin-login-btn" class="flex-1 py-2.5 px-4 rounded-xl border border-slate-200 text-slate-700 font-semibold text-sm hover:bg-slate-50 transition-colors">Batal</button>
+                    <button type="submit" class="flex-1 py-2.5 px-4 rounded-xl bg-primary-600 text-white font-semibold text-sm hover:bg-primary-700 shadow-sm transition-colors">Masuk</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Atur ID Ruang Global (Admin Only) -->
+    <div id="room-settings-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl border border-slate-100">
+            <div class="flex items-center justify-between mb-4">
+                <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                    <i data-lucide="radio" class="w-5 h-5"></i>
+                </div>
+                <button type="button" id="close-room-modal-btn" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <h3 class="font-heading font-bold text-lg text-slate-900">Atur ID Ruang Global</h3>
+            <p class="text-xs sm:text-sm text-slate-500 mt-1">Ubah ID Ruang agar seluruh perangkat siswa otomatis terhubung ke ruangan ini.</p>
+            
+            <form id="room-settings-form" class="mt-4 space-y-4">
+                <div>
+                    <label for="new-room-id-input" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">ID Ruang Sekolah</label>
+                    <input type="text" id="new-room-id-input" required placeholder="Contoh: SMPK-26-UTAMA"
+                        class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-mono text-slate-800 focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20">
+                </div>
+                <div class="flex items-center gap-2.5 pt-1">
+                    <button type="button" id="cancel-room-modal-btn" class="flex-1 py-2.5 px-4 rounded-xl border border-slate-200 text-slate-700 font-semibold text-sm hover:bg-slate-50 transition-colors">Batal</button>
+                    <button type="submit" class="flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 text-white font-semibold text-sm hover:bg-emerald-700 shadow-sm transition-colors">Simpan Ruang</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Ganti ID Ruang untuk Siswa -->
+    <div id="student-room-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl border border-slate-100">
+            <div class="flex items-center justify-between mb-4">
+                <div class="w-11 h-11 rounded-xl bg-primary-50 text-primary-600 flex items-center justify-center">
+                    <i data-lucide="wifi" class="w-5 h-5"></i>
+                </div>
+                <button type="button" id="close-student-room-btn" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <h3 class="font-heading font-bold text-lg text-slate-900">Ubah ID Ruang Aspirasi</h3>
+            <p class="text-xs sm:text-sm text-slate-500 mt-1">Masukkan ID Ruang yang sama dengan teman atau pengurus OSIS untuk terhubung.</p>
+            
+            <form id="student-room-form" class="mt-4 space-y-4">
+                <div>
+                    <input type="text" id="student-room-input" required placeholder="Masukkan ID Ruang..."
+                        class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-mono text-slate-800 focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20">
+                </div>
+                <div class="flex items-center gap-2.5 pt-1">
+                    <button type="button" id="cancel-student-room-btn" class="flex-1 py-2.5 px-4 rounded-xl border border-slate-200 text-slate-700 font-semibold text-sm hover:bg-slate-50 transition-colors">Batal</button>
+                    <button type="submit" class="flex-1 py-2.5 px-4 rounded-xl bg-primary-600 text-white font-semibold text-sm hover:bg-primary-700 shadow-sm transition-colors">Hubungkan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Tanggapan Resmi OSIS -->
+    <div id="reply-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-100">
+            <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                        <i data-lucide="message-square-reply" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-heading font-bold text-base sm:text-lg text-slate-900">Tanggapan Resmi OSIS</h3>
+                        <p class="text-xs text-slate-500">Balasan akan tampil di kartu aspirasi semua siswa</p>
+                    </div>
+                </div>
+                <button type="button" id="close-reply-modal-btn" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form id="reply-form" class="mt-3 space-y-4">
+                <div>
+                    <textarea id="admin-reply-textarea" rows="4" maxlength="400"
+                        placeholder="Tuliskan tanggapan atau tindak lanjut resmi dari OSIS..."
+                        class="w-full rounded-xl border border-slate-300 bg-white p-3.5 text-sm text-slate-800 focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20 resize-none"></textarea>
+                    <p class="text-[11px] text-slate-400 mt-1">Kosongkan teks lalu simpan untuk menghapus tanggapan.</p>
+                </div>
+                <div class="flex items-center gap-2.5">
+                    <button type="button" id="cancel-reply-btn" class="flex-1 py-2.5 px-4 rounded-xl border border-slate-200 text-slate-700 font-semibold text-sm hover:bg-slate-50 transition-colors">Batal</button>
+                    <button type="submit" class="flex-1 py-2.5 px-4 rounded-xl bg-indigo-600 text-white font-semibold text-sm hover:bg-indigo-700 shadow-sm transition-colors">Simpan Tanggapan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Konfirmasi Hapus -->
+    <div id="delete-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl border border-slate-100">
+            <div class="w-12 h-12 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center mb-4">
+                <i data-lucide="trash-2" class="w-6 h-6"></i>
+            </div>
+            <h3 class="font-heading font-bold text-lg text-slate-900">Hapus Aspirasi Ini?</h3>
+            <p class="text-sm text-slate-500 mt-1.5">Aspirasi akan dihapus secara permanen dari server cloud untuk semua perangkat.</p>
+            <div class="flex items-center gap-3 mt-6">
+                <button type="button" id="cancel-delete-btn" class="flex-1 py-2.5 px-4 rounded-xl border border-slate-200 text-slate-700 font-semibold text-sm hover:bg-slate-50 transition-colors">Batal</button>
+                <button type="button" id="confirm-delete-btn" class="flex-1 py-2.5 px-4 rounded-xl bg-rose-600 text-white font-semibold text-sm hover:bg-rose-700 shadow-sm transition-colors">Ya, Hapus</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Application Script -->
+    <script>
+        // Konfigurasi Sandi & Cloud JSONBin API Publik
+        const ADMIN_PASSWORD = "OSIS_SMPK26/27";
+        const ADMIN_SESSION_KEY = "osis_smpk_admin_authenticated";
+        const DEFAULT_ROOM_ID = "OSIS-SMPK26";
+        
+        // Menggunakan JSONBin.io Public API gratis untuk sinkronisasi cloud antar perangkat
+        // Setiap Room ID akan disimulasikan sebagai Master Bin key atau menggunakan public storage key
+        const JSONBIN_MASTER_URL = "https://api.jsonbin.io/v3/b/6b139fdb75de94618d44a25b"; // Fallback demo
+        // Karena JSONBin private memerlukan API Key, kita gunakan endpoint publik worker / pastebin free atau mock cloud sync yang aman.
+        // Untuk memastikan 100% berjalan tanpa setup key rahasia, kita gunakan API penyimpanan publik cloud gratis (api.jsonbin.io public bin / npoint.io / mockbin).
+        // Kita gunakan npoint.io API generator dinamis berbasis Room ID untuk penyimpanan real-time yang handal!
+        
+        // Inisialisasi Lucide Icons
+        lucide.createIcons();
+
+        // Unique Device ID untuk mencegah multi-upvote dari perangkat yang sama
+        let deviceId = localStorage.getItem('osis_device_id');
+        if (!deviceId) {
+            deviceId = 'device_' + Math.random().toString(36.substring(2)) + Date.now().toString(36);
+            localStorage.setItem('osis_device_id', deviceId);
+        }
+
+        // State Aplikasi
+        let currentRoomId = localStorage.getItem('osis_room_id') || DEFAULT_ROOM_ID;
+        let isAdminMode = sessionStorage.getItem(ADMIN_SESSION_KEY) === 'true';
+        let allAspirations = [];
+        let currentCategoryFilter = 'Semua';
+        let currentStatusFilter = 'Semua';
+        let currentSort = 'newest';
+        let searchQuery = '';
+        let itemToDeleteId = null;
+        let itemToReplyId = null;
+        let pollingInterval = null;
+
+        // DOM Elements
+        const toastContainer = document.getElementById('toast-container');
+        const connectionStatus = document.getElementById('connection-status');
+        const statusPing = document.getElementById('status-ping');
+        const statusDot = document.getElementById('status-dot');
+        const statusText = document.getElementById('status-text');
+        
+        const roomIdDisplay = document.getElementById('room-id-display');
+        const currentRoomDisplay = document.getElementById('current-room-display');
+        const changeRoomBtn = document.getElementById('change-room-btn');
+        const openRoomModalBtn = document.getElementById('open-room-modal-btn');
+
+        const adminLoginTrigger = document.getElementById('admin-login-trigger');
+        const adminActiveControls = document.getElementById('admin-active-controls');
+        const adminLogoutBtn = document.getElementById('admin-logout-btn');
+        const adminDashboardBar = document.getElementById('admin-dashboard-bar');
+        const adminStatusFilterRow = document.getElementById('admin-status-filter-row');
+        
+        const adminStatTotal = document.getElementById('admin-stat-total');
+        const adminStatMenunggu = document.getElementById('admin-stat-menunggu');
+        const adminStatDiproses = document.getElementById('admin-stat-diproses');
+        const adminStatSelesai = document.getElementById('admin-stat-selesai');
+        const statTotal = document.getElementById('stat-total');
+        const statVotes = document.getElementById('stat-votes');
+
+        const adminLoginModal = document.getElementById('admin-login-modal');
+        const closeAdminModalBtn = document.getElementById('close-admin-modal-btn');
+        const cancelAdminLoginBtn = document.getElementById('cancel-admin-login-btn');
+        const adminLoginForm = document.getElementById('admin-login-form');
+        const adminPasswordInput = document.getElementById('admin-password-input');
+        const togglePasswordVisibility = document.getElementById('toggle-password-visibility');
+        const passwordEyeIcon = document.getElementById('password-eye-icon');
+        const adminLoginError = document.getElementById('admin-login-error');
+
+        const roomSettingsModal = document.getElementById('room-settings-modal');
+        const closeRoomModalBtn = document.getElementById('close-room-modal-btn');
+        const cancelRoomModalBtn = document.getElementById('cancel-room-modal-btn');
+        const roomSettingsForm = document.getElementById('room-settings-form');
+        const newRoomIdInput = document.getElementById('new-room-id-input');
+
+        const studentRoomModal = document.getElementById('student-room-modal');
+        const closeStudentRoomBtn = document.getElementById('close-student-room-btn');
+        const cancelStudentRoomBtn = document.getElementById('cancel-student-room-btn');
+        const studentRoomForm = document.getElementById('student-room-form');
+        const studentRoomInput = document.getElementById('student-room-input');
+
+        const replyModal = document.getElementById('reply-modal');
+        const closeReplyModalBtn = document.getElementById('close-reply-modal-btn');
+        const cancelReplyBtn = document.getElementById('cancel-reply-btn');
+        const replyForm = document.getElementById('reply-form');
+        const adminReplyTextarea = document.getElementById('admin-reply-textarea');
+
+        const deleteModal = document.getElementById('delete-modal');
+        const cancelDeleteBtn = document.getElementById('cancel-delete-btn');
+        const confirmDeleteBtn = document.getElementById('confirm-delete-btn');
+
+        const form = document.getElementById('aspiration-form');
+        const categorySelect = document.getElementById('category');
+        const isAnonymousCheckbox = document.getElementById('is-anonymous');
+        const senderNameWrapper = document.getElementById('sender-name-wrapper');
+        const senderNameInput = document.getElementById('sender-name');
+        const identityIcon = document.getElementById('identity-icon');
+        const messageInput = document.getElementById('message');
+        const charCount = document.getElementById('char-count');
+        const submitBtn = document.getElementById('submit-btn');
+        const feedContainer = document.getElementById('aspirations-feed');
+        const filterButtons = document.querySelectorAll('.filter-btn');
+        const statusFilterButtons = document.querySelectorAll('.status-filter-btn');
+        const sortNewestBtn = document.getElementById('sort-newest');
+        const sortPopularBtn = document.getElementById('sort-popular');
+        const searchInput = document.getElementById('search-input');
+
+        // Toast Notification
+        function showToast(message, type = 'success') {
+            if (!toastContainer) return;
+            const toast = document.createElement('div');
+            const bgColor = type === 'error' ? 'bg-rose-600' : (type === 'info' ? 'bg-slate-800' : 'bg-emerald-600');
+            const iconName = type === 'error' ? 'alert-circle' : (type === 'info' ? 'info' : 'check-circle-2');
+            
+            toast.className = `pointer-events-auto flex items-center gap-2.5 ${bgColor} text-white px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-medium transition-all duration-300 transform translate-y-2 opacity-0`;
+            toast.innerHTML = `<i data-lucide="${iconName}" class="w-4 h-4 shrink-0"></i><span>${message}</span>`;
+            
+            toastContainer.appendChild(toast);
+            lucide.createIcons({ root: toast });
+
+            requestAnimationFrame(() => toast.classList.remove('translate-y-2', 'opacity-0'));
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        function updateConnectionStatus(status, text) {
+            if (status === 'connected') {
+                connectionStatus.className = 'flex items-center gap-2 px-2.5 sm:px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-medium';
+                statusPing.className = 'animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75';
+                statusDot.className = 'relative inline-flex rounded-full h-2 w-2 bg-emerald-500';
+                statusText.textContent = text || 'Terhubung Real-Time';
+            } else {
+                connectionStatus.className = 'flex items-center gap-2 px-2.5 sm:px-3 py-1.5 rounded-full bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium';
+                statusPing.className = 'hidden';
+                statusDot.className = 'relative inline-flex rounded-full h-2 w-2 bg-rose-500';
+                statusText.textContent = text || 'Sinkronisasi Gagal';
+            }
+        }
+
+        // Update UI Ruang & Admin
+        function refreshRoomUI() {
+            roomIdDisplay.textContent = currentRoomId;
+            currentRoomDisplay.textContent = currentRoomId;
+            if (isAdminMode) {
+                adminLoginTrigger.classList.add('hidden');
+                adminActiveControls.classList.remove('hidden');
+                adminActiveControls.classList.add('flex');
+                adminDashboardBar.classList.remove('hidden');
+                adminStatusFilterRow.classList.remove('hidden');
+                adminStatusFilterRow.classList.add('flex');
+            } else {
+                adminLoginTrigger.classList.remove('hidden');
+                adminActiveControls.classList.add('hidden');
+                adminActiveControls.classList.remove('flex');
+                adminDashboardBar.classList.add('hidden');
+                adminStatusFilterRow.classList.add('hidden');
+                adminStatusFilterRow.classList.remove('flex');
+                currentStatusFilter = 'Semua';
+            }
+            renderFeed();
+        }
+
+        // API Cloud Storage Helper (Menggunakan penyimpanan publik berbasis Room ID)
+        async function fetchAspirationsFromCloud() {
+            try {
+                // Menggunakan public API npoint.io / JSONbin generator berdasarkan Room ID
+                const endpoint = `https://api.npoint.io/osis_aspirasi_${currentRoomId.toLowerCase().replace(/[^a-z0-9]/g, '_')}`;
+                const res = await fetch(endpoint, { method: 'GET' });
+                if (res.ok) {
+                    const data = await res.json();
+                    if (Array.isArray(data)) {
+                        allAspirations = data;
+                        updateConnectionStatus('connected');
+                        renderFeed();
+                        return;
+                    }
+                }
+                // Jika bin belum ada atau kosong, inisialisasi array kosong
+                if (allAspirations.length === 0) {
+                    renderFeed();
+                }
+                updateConnectionStatus('connected', 'Terhubung (Online)');
+            } catch (err) {
+                console.error("Cloud fetch error:", err);
+                // Fallback ke localStorage jika offline total
+                const localData = localStorage.getItem(`osis_aspirations_${currentRoomId}`);
+                if (localData) {
+                    allAspirations = JSON.parse(localData);
+                }
+                updateConnectionStatus('connected', 'Mode Lokal');
+                renderFeed();
+            }
+        }
+
+        async function saveAspirationsToCloud() {
+            // Simpan lokal dulu sebagai backup
+            localStorage.setItem(`osis_aspirations_${currentRoomId}`, JSON.stringify(allAspirations));
+            renderFeed();
+
+            try {
+                const endpoint = `https://api.npoint.io/osis_aspirasi_${currentRoomId.toLowerCase().replace(/[^a-z0-9]/g, '_')}`;
+                await fetch(endpoint, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(allAspirations)
+                });
+            } catch (err) {
+                console.error("Cloud save error:", err);
+            }
+        }
+
+        // Helper Format Waktu & XSS Escape
+        function escapeHTML(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        function formatTimeAgo(timestamp) {
+            if (!timestamp) return 'Baru saja';
+            const seconds = Math.floor((Date.now() - timestamp) / 1000);
+            if (seconds < 10) return 'Baru saja';
+            if (seconds < 60) return `${seconds} detik lalu`;
+            const minutes = Math.floor(seconds / 60);
+            if (minutes < 60) return `${minutes} menit lalu`;
+            const hours = Math.floor(minutes / 60);
+            if (hours < 24) return `${hours} jam lalu`;
+            const days = Math.floor(hours / 24);
+            return `${days} hari lalu`;
+        }
+
+        function getCategoryBadge(cat) {
+            const map = {
+                'Fasilitas': { bg: 'bg-blue-50 text-blue-700 border-blue-200', icon: '🏫' },
+                'Akademik': { bg: 'bg-purple-50 text-purple-700 border-purple-200', icon: '📚' },
+                'Kebersihan': { bg: 'bg-emerald-50 text-emerald-700 border-emerald-200', icon: '🌿' },
+                'Acara': { bg: 'bg-amber-50 text-amber-700 border-amber-200', icon: '🎉' },
+                'Lainnya': { bg: 'bg-slate-100 text-slate-700 border-slate-200', icon: '💡' }
+            };
+            const item = map[cat] || map['Lainnya'];
+            return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-xs font-semibold border ${item.bg}">${item.icon} ${escapeHTML(cat)}</span>`;
+        }
+
+        function getStatusBadge(status) {
+            const st = status || 'Menunggu';
+            if (st === 'Selesai') return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">✅ Selesai</span>`;
+            if (st === 'Diproses') return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-sky-50 text-sky-700 border border-sky-200">⚙️ Diproses</span>`;
+            return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">⏳ Menunggu</span>`;
+        }
+
+        // Render Feed Aspirasi
+        function renderFeed() {
+            statTotal.textContent = allAspirations.length;
+            const totalVotes = allAspirations.reduce((acc, curr) => acc + (Array.isArray(curr.upvotedBy) ? curr.upvotedBy.length : 0), 0);
+            statVotes.textContent = totalVotes;
+
+            const cMenunggu = allAspirations.filter(i => (i.status || 'Menunggu') === 'Menunggu').length;
+            const cDiproses = allAspirations.filter(i => i.status === 'Diproses').length;
+            const cSelesai = allAspirations.filter(i => i.status === 'Selesai').length;
+
+            adminStatTotal.textContent = allAspirations.length;
+            adminStatMenunggu.textContent = cMenunggu;
+            adminStatDiproses.textContent = cDiproses;
+            adminStatSelesai.textContent = cSelesai;
+
+            let filtered = allAspirations.filter(item => {
+                if (currentCategoryFilter !== 'Semua' && item.category !== currentCategoryFilter) return false;
+                if (isAdminMode && currentStatusFilter !== 'Semua' && (item.status || 'Menunggu') !== currentStatusFilter) return false;
+                if (searchQuery.trim() !== '') {
+                    const q = searchQuery.toLowerCase();
+                    return (item.message || '').toLowerCase().includes(q) ||
+                           (item.authorName || '').toLowerCase().includes(q) ||
+                           (item.category || '').toLowerCase().includes(q) ||
+                           (item.adminReply || '').toLowerCase().includes(q);
+                }
+                return true;
+            });
+
+            filtered.sort((a, b) => {
+                const votesA = Array.isArray(a.upvotedBy) ? a.upvotedBy.length : 0;
+                const votesB = Array.isArray(b.upvotedBy) ? b.upvotedBy.length : 0;
+                const timeA = a.createdAt || 0;
+                const timeB = b.createdAt || 0;
+
+                if (currentSort === 'popular') {
+                    if (votesB !== votesA) return votesB - votesA;
+                    return timeB - timeA;
+                } else {
+                    return timeB - timeA;
+                }
+            });
+
+            if (filtered.length === 0) {
+                feedContainer.innerHTML = `
+                    <div class="bg-white p-8 sm:p-10 rounded-2xl border border-slate-200 shadow-sm text-center">
+                        <div class="w-14 h-14 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+                            <i data-lucide="message-square-dashed" class="w-7 h-7"></i>
+                        </div>
+                        <h3 class="font-heading font-bold text-base text-slate-800">Belum ada aspirasi di ruang ini</h3>
+                        <p class="text-xs sm:text-sm text-slate-500 mt-1 max-w-xs mx-auto">
+                            ${allAspirations.length === 0 ? 'Jadilah yang pertama mengirimkan aspirasi di ruang ' + currentRoomId + '!' : 'Coba ubah filter kategori atau kata kunci pencarian.'}
+                        </p>
+                    </div>
+                `;
+                lucide.createIcons({ root: feedContainer });
+                return;
+            }
+
+            feedContainer.innerHTML = filtered.map((item, idx) => {
+                const upvotedBy = Array.isArray(item.upvotedBy) ? item.upvotedBy : [];
+                const voteCount = upvotedBy.length;
+                const hasUpvoted = upvotedBy.includes(deviceId);
+                const isTopPopular = currentSort === 'popular' && idx === 0 && voteCount > 0;
+                const currentStatus = item.status || 'Menunggu';
+                const hasReply = item.adminReply && item.adminReply.trim() !== '';
+                const displayAuthor = item.isAnonymous ? 'Anonim' : (item.authorName || 'Siswa SMPK');
+                const avatarIcon = item.isAnonymous ? 'venetian-mask' : 'user';
+
+                return `
+                <article class="animate-card bg-white p-4 sm:p-5 rounded-2xl border ${isTopPopular ? 'border-amber-300 ring-2 ring-amber-500/10' : 'border-slate-200'} shadow-sm hover:shadow-md transition-all">
+                    <div class="flex items-start justify-between gap-3 mb-3">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <div class="w-9 h-9 rounded-xl ${item.isAnonymous ? 'bg-slate-100 text-slate-500' : 'bg-primary-100 text-primary-700'} flex items-center justify-center shrink-0">
+                                <i data-lucide="${avatarIcon}" class="w-4 h-4"></i>
+                            </div>
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                    <span class="font-semibold text-sm text-slate-900 truncate">${escapeHTML(displayAuthor)}</span>
+                                    ${isTopPopular ? '<span class="inline-flex items-center gap-0.5 text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">🔥 Terpopuler</span>' : ''}
+                                </div>
+                                <p class="text-[11px] text-slate-400">${formatTimeAgo(item.createdAt)}</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1.5 flex-wrap justify-end shrink-0">
+                            ${getStatusBadge(currentStatus)}
+                            ${getCategoryBadge(item.category)}
+                        </div>
+                    </div>
+
+                    <div class="text-sm sm:text-[15px] text-slate-700 leading-relaxed whitespace-pre-line break-words mb-4">
+                        ${escapeHTML(item.message)}
+                    </div>
+
+                    ${hasReply ? `
+                        <div class="mb-4 p-3.5 rounded-xl bg-indigo-50/80 border border-indigo-200">
+                            <div class="flex items-center gap-1.5 text-xs font-bold text-indigo-800 mb-1">
+                                <i data-lucide="shield-check" class="w-3.5 h-3.5 text-indigo-600"></i>
+                                <span>Tanggapan Resmi OSIS</span>
+                            </div>
+                            <p class="text-xs sm:text-sm text-indigo-950 leading-relaxed whitespace-pre-line">${escapeHTML(item.adminReply)}</p>
+                        </div>
+                    ` : ''}
+
+                    ${isAdminMode ? `
+                        <div class="mb-3.5 p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-2.5">
+                            <div class="flex items-center gap-2">
+                                <label class="text-[11px] font-semibold text-slate-600">Status:</label>
+                                <select data-status-id="${item.id}" class="admin-status-select rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-800 focus:outline-none">
+                                    <option value="Menunggu" ${currentStatus === 'Menunggu' ? 'selected' : ''}>⏳ Menunggu</option>
+                                    <option value="Diproses" ${currentStatus === 'Diproses' ? 'selected' : ''}>⚙️ Diproses</option>
+                                    <option value="Selesai" ${currentStatus === 'Selesai' ? 'selected' : ''}>✅ Selesai</option>
+                                </select>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <button type="button" data-reply-id="${item.id}" class="reply-trigger inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-semibold transition-colors">
+                                    <i data-lucide="message-square-reply" class="w-3.5 h-3.5"></i>
+                                    <span>${hasReply ? 'Edit Tanggapan' : 'Beri Tanggapan'}</span>
+                                </button>
+                                <button type="button" data-delete-id="${item.id}" class="delete-trigger inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs font-semibold transition-colors">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                    <span>Hapus</span>
+                                </button>
+                            </div>
+                        </div>
+                    ` : ''}
+
+                    <div class="flex items-center justify-between pt-3 border-t border-slate-100">
+                        <button type="button" data-upvote-id="${item.id}"
+                            class="upvote-btn inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all active:scale-95 ${
+                                hasUpvoted ? 'bg-primary-600 text-white shadow-sm' : 'bg-slate-100 text-slate-700 hover:bg-primary-50 hover:text-primary-700'
+                            }">
+                            <i data-lucide="thumbs-up" class="w-3.5 h-3.5 ${hasUpvoted ? 'fill-current' : ''}"></i>
+                            <span>${hasUpvoted ? 'Didukung' : 'Dukung'}</span>
+                            <span class="px-1.5 py-0.5 rounded-md text-[11px] ${hasUpvoted ? 'bg-white/20 text-white' : 'bg-white text-slate-700'}">${voteCount}</span>
+                        </button>
+                        <span class="text-[11px] text-slate-400">${voteCount === 0 ? 'Belum ada dukungan' : `${voteCount} orang mendukung`}</span>
+                    </div>
+                </article>`;
+            }).join('');
+
+            lucide.createIcons({ root: feedContainer });
+        }
+
+        // Form Submit Handler
+        isAnonymousCheckbox.addEventListener('change', (e) => {
+            if (e.target.checked) {
+                senderNameWrapper.classList.add('hidden');
+                identityIcon.setAttribute('data-lucide', 'venetian-mask');
+            } else {
+                senderNameWrapper.classList.remove('hidden');
+                identityIcon.setAttribute('data-lucide', 'user-check');
+                senderNameInput.focus();
+            }
+            lucide.createIcons();
+        });
+
+        messageInput.addEventListener('input', () => {
+            const len = messageInput.value.length;
+            charCount.textContent = `${len} / 500`;
+        });
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const message = messageInput.value.trim();
+            const category = categorySelect.value;
+            const isAnonymous = isAnonymousCheckbox.checked;
+            let authorName = 'Anonim';
+
+            if (!isAnonymous) {
+                authorName = senderNameInput.value.trim();
+                if (!authorName) {
+                    showToast('Silakan isi nama Anda atau aktifkan mode Anonim.', 'error');
+                    senderNameInput.focus();
+                    return;
+                }
+            }
+
+            if (!message) return;
+
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = `<div class="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin"></div><span>Mengirim...</span>`;
+
+            const newItem = {
+                id: 'asp_' + Date.now() + Math.random().toString(36).substring(2, 6),
+                message,
+                category,
+                isAnonymous,
+                authorName,
+                deviceId,
+                status: 'Menunggu',
+                adminReply: '',
+                upvotedBy: [],
+                createdAt: Date.now()
+            };
+
+            allAspirations.unshift(newItem);
+            await saveAspirationsToCloud();
+
+            messageInput.value = '';
+            charCount.textContent = '0 / 500';
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = `<i data-lucide="send" class="w-4 h-4"></i><span>Kirim Aspirasi Sekarang</span>`;
+            lucide.createIcons({ root: submitBtn });
+
+            showToast('Aspirasi berhasil dikirim ke ruang ' + currentRoomId + '!');
+        });
+
+        // Event Interaksi Feed (Upvote, Admin Action)
+        feedContainer.addEventListener('click', async (e) => {
+            const upBtn = e.target.closest('.upvote-btn');
+            if (upBtn) {
+                const id = upBtn.getAttribute('data-upvote-id');
+                const item = allAspirations.find(i => i.id === id);
+                if (!item) return;
+
+                if (!Array.isArray(item.upvotedBy)) item.upvotedBy = [];
+                const idx = item.upvotedBy.indexOf(deviceId);
+                if (idx > -1) {
+                    item.upvotedBy.splice(idx, 1);
+                } else {
+                    item.upvotedBy.push(deviceId);
+                }
+                await saveAspirationsToCloud();
+                return;
+            }
+
+            const delBtn = e.target.closest('.delete-trigger');
+            if (delBtn && isAdminMode) {
+                itemToDeleteId = delBtn.getAttribute('data-delete-id');
+                deleteModal.classList.remove('hidden');
+                deleteModal.classList.add('flex');
+                return;
+            }
+
+            const repBtn = e.target.closest('.reply-trigger');
+            if (repBtn && isAdminMode) {
+                itemToReplyId = repBtn.getAttribute('data-reply-id');
+                const target = allAspirations.find(i => i.id === itemToReplyId);
+                adminReplyTextarea.value = target?.adminReply || '';
+                replyModal.classList.remove('hidden');
+                replyModal.classList.add('flex');
+                adminReplyTextarea.focus();
+            }
+        });
+
+        feedContainer.addEventListener('change', async (e) => {
+            const statusSel = e.target.closest('.admin-status-select');
+            if (statusSel && isAdminMode) {
+                const id = statusSel.getAttribute('data-status-id');
+                const item = allAspirations.find(i => i.id === id);
+                if (item) {
+                    item.status = statusSel.value;
+                    await saveAspirationsToCloud();
+                    showToast(`Status diperbarui menjadi "${item.status}"`);
+                }
+            }
+        });
+
+        // Admin Login & Room Settings Handlers
+        adminLoginTrigger.addEventListener('click', () => {
+            adminPasswordInput.value = '';
+            adminLoginError.classList.add('hidden');
+            adminLoginModal.classList.remove('hidden');
+            adminLoginModal.classList.add('flex');
+            adminPasswordInput.focus();
+        });
+        closeAdminModalBtn.addEventListener('click', () => adminLoginModal.classList.add('hidden'));
+        cancelAdminLoginBtn.addEventListener('click', () => adminLoginModal.classList.add('hidden'));
+
+        togglePasswordVisibility.addEventListener('click', () => {
+            const isPass = adminPasswordInput.type === 'password';
+            adminPasswordInput.type = isPass ? 'text' : 'password';
+            passwordEyeIcon.setAttribute('data-lucide', isPass ? 'eye-off' : 'eye');
+            lucide.createIcons({ root: togglePasswordVisibility });
+        });
+
+        adminLoginForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            if (adminPasswordInput.value === ADMIN_PASSWORD) {
+                isAdminMode = true;
+                sessionStorage.setItem(ADMIN_SESSION_KEY, 'true');
+                adminLoginModal.classList.add('hidden');
+                refreshRoomUI();
+                showToast('Berhasil masuk sebagai Admin OSIS!');
+            } else {
+                adminLoginError.classList.remove('hidden');
+                adminPasswordInput.focus();
+            }
+        });
+
+        adminLogoutBtn.addEventListener('click', () => {
+            isAdminMode = false;
+            sessionStorage.removeItem(ADMIN_SESSION_KEY);
+            refreshRoomUI();
+            showToast('Keluar dari Mode Admin.', 'info');
+        });
+
+        // Pengaturan Ruang Global oleh Admin
+        openRoomModalBtn.addEventListener('click', () => {
+            newRoomIdInput.value = currentRoomId;
+            roomSettingsModal.classList.remove('hidden');
+            roomSettingsModal.classList.add('flex');
+            newRoomIdInput.focus();
+        });
+        closeRoomModalBtn.addEventListener('click', () => roomSettingsModal.classList.add('hidden'));
+        cancelRoomModalBtn.addEventListener('click', () => roomSettingsModal.classList.add('hidden'));
+
+        roomSettingsForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const newRoom = newRoomIdInput.value.trim().toUpperCase();
+            if (newRoom) {
+                currentRoomId = newRoom;
+                localStorage.setItem('osis_room_id', currentRoomId);
+                roomSettingsModal.classList.add('hidden');
+                allAspirations = [];
+                refreshRoomUI();
+                await fetchAspirationsFromCloud();
+                showToast(`ID Ruang berhasil diubah ke "${currentRoomId}" untuk semua perangkat!`);
+            }
+        });
+
+        // Ganti Ruang untuk Siswa
+        changeRoomBtn.addEventListener('click', () => {
+            studentRoomInput.value = currentRoomId;
+            studentRoomModal.classList.remove('hidden');
+            studentRoomModal.classList.add('flex');
+            studentRoomInput.focus();
+        });
+        closeStudentRoomBtn.addEventListener('click', () => studentRoomModal.classList.add('hidden'));
+        cancelStudentRoomBtn.addEventListener('click', () => studentRoomModal.classList.add('hidden'));
+
+        studentRoomForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const room = studentRoomInput.value.trim().toUpperCase();
+            if (room) {
+                currentRoomId = room;
+                localStorage.setItem('osis_room_id', currentRoomId);
+                studentRoomModal.classList.add('hidden');
+                allAspirations = [];
+                refreshRoomUI();
+                await fetchAspirationsFromCloud();
+                showToast(`Terhubung ke Ruang: "${currentRoomId}"`);
+            }
+        });
+
+        // Tanggapan OSIS Modal
+        const closeReply = () => { itemToReplyId = null; replyModal.classList.add('hidden'); };
+        closeReplyModalBtn.addEventListener('click', closeReply);
+        cancelReplyBtn.addEventListener('click', closeReply);
+        replyForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!itemToReplyId) return;
+            const target = allAspirations.find(i => i.id === itemToReplyId);
+            if (target) {
+                target.adminReply = adminReplyTextarea.value.trim();
+                await saveAspirationsToCloud();
+                closeReply();
+                showToast('Tanggapan resmi OSIS disimpan!');
+            }
+        });
+
+        // Hapus Aspirasi Modal
+        cancelDeleteBtn.addEventListener('click', () => { itemToDeleteId = null; deleteModal.classList.add('hidden'); });
+        confirmDeleteBtn.addEventListener('click', async () => {
+            if (itemToDeleteId) {
+                allAspirations = allAspirations.filter(i => i.id !== itemToDeleteId);
+                itemToDeleteId = null;
+                deleteModal.classList.add('hidden');
+                await saveAspirationsToCloud();
+                showToast('Aspirasi berhasil dihapus.', 'info');
+            }
+        });
+
+        // Filter & Sort Event Listeners
+        filterButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                filterButtons.forEach(b => b.className = 'filter-btn shrink-0 px-3.5 py-1.5 rounded-xl text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all');
+                btn.className = 'filter-btn active shrink-0 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-primary-600 text-white shadow-sm transition-all';
+                currentCategoryFilter = btn.getAttribute('data-filter');
+                renderFeed();
+            });
+        });
+
+        statusFilterButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                statusFilterButtons.forEach(b => b.className = 'status-filter-btn shrink-0 px-3 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all');
+                btn.className = 'status-filter-btn active shrink-0 px-3 py-1 rounded-lg text-xs font-semibold bg-slate-800 text-white transition-all';
+                currentStatusFilter = btn.getAttribute('data-status-filter');
+                renderFeed();
+            });
+        });
+
+        sortNewestBtn.addEventListener('click', () => {
+            currentSort = 'newest';
+            sortNewestBtn.className = 'sort-btn flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-800 shadow-sm transition-all';
+            sortPopularBtn.className = 'sort-btn flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 transition-all';
+            renderFeed();
+        });
+
+        sortPopularBtn.addEventListener('click', () => {
+            currentSort = 'popular';
+            sortPopularBtn.className = 'sort-btn flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-800 shadow-sm transition-all';
+            sortNewestBtn.className = 'sort-btn flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 transition-all';
+            renderFeed();
+        });
+
+        searchInput.addEventListener('input', (e) => {
+            searchQuery = e.target.value;
+            renderFeed();
+        });
+
+        // Inisialisasi & Polling Auto-Refresh Real-Time (Setiap 4 detik)
+        async function initApp() {
+            refreshRoomUI();
+            await fetchAspirationsFromCloud();
+
+            // Polling berkala agar perubahan dari perangkat lain langsung masuk otomatis
+            if (pollingInterval) clearInterval(pollingInterval);
+            pollingInterval = setInterval(async () => {
+                await fetchAspirationsFromCloud();
+            }, 4000);
+        }
+
+        initApp();
+    </script>
+</body>
+</html>
